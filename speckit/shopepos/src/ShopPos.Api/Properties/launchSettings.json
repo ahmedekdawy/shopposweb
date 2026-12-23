@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "ShopPos.Api": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:56673;http://localhost:56674"
+    }
+  }
+}

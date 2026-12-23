@@ -1,0 +1,18 @@
+<header>
+  @if (logo()) {
+    <img [src]="logo()" width="48" height="48" alt="" />
+  } @else if (initials()) {
+    <strong class="initials">{{ initials() }}</strong>
+  }
+  <a routerLink="/" style="color: inherit; text-decoration: none"
+    ><h1>{{ 'title' | translate }}</h1></a
+  >
+  <label>
+    {{ 'language' | translate }}
+    <select [formControl]="language" (change)="switchLanguage()">
+      <option value="ar" lang="ar">العربية</option>
+      <option value="en" lang="en">English</option>
+    </select>
+  </label>
+</header>
+<main><shop-shell /></main>

@@ -1,6 +1,6 @@
 # Permission Catalog & Page Tree (Phase 1 seed — authoritative)
 
-Status: proposed defaults, prepared 2026-12-15 by the Phase 1 analyze pass;
+The Phase 1 analysis prepared this catalog on 2026-12-15. It was
 updated the same day after Ahmed added multi-tenancy/marketplace (Phase 9),
 expenses/treasury/finance (Phase 10), and tenant logo — those permissions
 and pages are now in this catalog too, so Phase 1 seeding covers all 10 phases.
@@ -9,7 +9,7 @@ contract every later phase seeds against. Sensitive permissions are
 audit-logged with old/new values (constitution principle III).
 
 Role key: **A** = Admin, **M** = Manager, **C** = Cashier,
-**S** = Storekeeper. Admin always has every permission.
+**S** = Storekeeper. Admin receives every shop permission. Platform permissions cannot be granted to a shop role.
 `limit` = grant may carry a `limit_value` (e.g. max discount %).
 
 ## Phase 1 — Foundation
@@ -34,8 +34,7 @@ Role key: **A** = Admin, **M** = Manager, **C** = Cashier,
 | `support.create` | | A, M (own tenant's tickets; help pages: any logged-in user) |
 | `support.manage` | yes | platform super-admin only (reply/close any tenant's ticket) |
 
-Note: changing your own language (`settings.language` in earlier drafts)
-is a per-user preference, not a permission — every logged-in user may do it.
+Personal preferences require the signed-in owner policy. They are outside the assignable role catalog.
 
 ## Phase 2 — Catalog
 | Code | Sensitive | Default roles |
@@ -84,7 +83,8 @@ is a per-user preference, not a permission — every logged-in user may do it.
 | `sales.void` | yes | A, M |
 | `sales.return` | yes | A, M |
 | `sales.price_type.switch` | yes | A, M (retail↔wholesale per sale; cashier: no default grant) |
-| `sales.discount` | yes, `limit` | A, M, C (cashier up to limit_value %) |
+| `sales.discount` | yes, `limit` | A, M, C (see approved limits below) |
+| `sales.discount.approve` | yes | A, M (separate above-limit approval) |
 | `shifts.manage` | | A, M, C (own shift; manager: all) |
 | `customers.view` | | A, M, C |
 | `customers.manage` | | A, M, C |
@@ -92,6 +92,12 @@ is a per-user preference, not a permission — every logged-in user may do it.
 | `installments.view` | | A, M, C |
 | `installments.collect` | | A, M, C |
 | `installments.reschedule` | yes | A, M |
+
+### Discount approval
+
+The starting limits approved on 2026-12-20 are Cashier 5%, Manager 20% and Admin 100%. Storekeeper has no default discount grant. Zero permits no positive discount. Explicitly uncapped grants allow up to 100%. A missing grant never implies an unlimited discount.
+
+Require a direct grant to request a discount. Above the requester’s effective limit, require a different active user in the same shop with both `sales.discount.approve` and a sufficient current discount limit. Approval does not increase the requester’s standing limit. Deny self-approval and requests above 100%. Record requester, approver, timestamp, sale reference and old/new discount values. Phase 001 seeds and tests this policy. Phase 006 applies it to sales.
 
 ## Phase 7 — Dashboard & reports
 | Code | Sensitive | Default roles |

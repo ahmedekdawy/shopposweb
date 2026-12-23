@@ -79,3 +79,57 @@ to every phase.
 Phase 1 plan, tasks, and the authoritative permission catalog/page tree:
 `specs/001-foundation-identity-permissions/` (`plan.md`, `tasks.md`,
 `permissions.md`). Phase 1 analyze ran 2026-12-15; findings fixed.
+
+## Local development for feature 001
+
+Run from the folder containing ShopPos.slnx. Install the SDK selected by
+global.json, Node 24.24.0 with npm 11, and Docker Desktop with Linux
+containers for PostgreSQL integration tests. Use a disposable database.
+
+For local PostgreSQL, copy `src/ShopPos.Api/appsettings.Development.example.json` to `appsettings.Development.json` in the same directory. Git ignores the local copy. Set `PGPASSWORD` privately.
+
+Inject configuration as environment variables from a private terminal or
+your vault's secret injector. Keep values outside the working tree.
+
+| Variable | Purpose |
+| --- | --- |
+| ConnectionStrings__ShopPos | Overrides the PostgreSQL connection string in the API's appsettings.Development.json |
+| PGPASSWORD | Local PostgreSQL password when using the development connection string |
+| Jwt__SigningKey | Private base64 signing key, at least 32 random bytes |
+| Jwt__Issuer, Jwt__Audience | API issuer and PWA audience |
+| Cors__Origins__0 | Allowed HTTPS web origin, locally https://localhost:4200 |
+| Bootstrap__Id (stable UUID), Bootstrap__UserName, Bootstrap__Password | Initial platform principal only |
+| Storage__Provider, Storage__Root | Local and an absolute private directory outside the web root |
+| Vapid__Subject, Vapid__PublicKey, Vapid__PrivateKey | Web Push contact and key pair |
+
+Use a trusted development certificate for localhost. The Node proxy needs
+to trust the API certificate too. Use NODE_EXTRA_CA_CERTS with the trusted
+public PEM if the local CA is absent from Node's trust store.
+
+```powershell
+dotnet dev-certs https --trust
+dotnet tool restore
+dotnet restore ShopPos.slnx
+dotnet build ShopPos.slnx
+dotnet test ShopPos.slnx
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet ef database update --project src/ShopPos.Infrastructure --startup-project src/ShopPos.Api
+dotnet run --project src/ShopPos.Api --no-launch-profile --urls https://localhost:7043
+```
+
+Start the Angular development server in a second terminal. Provide a trusted
+localhost certificate and private key outside the project via the CLI flags.
+
+```powershell
+Set-Location src/shop-pos-web
+npm ci
+npm test -- --watch=false
+npm run build -- --configuration production
+npm start -- --ssl --ssl-cert "$env:SHOPPOS_CERT" --ssl-key "$env:SHOPPOS_KEY" --proxy-config proxy.conf.json
+```
+
+Open https://localhost:4200. The proxy forwards /api/** to
+https://localhost:7043 with certificate verification enabled. For installed
+PWA checks serve the production output and API under one trusted HTTPS
+origin. See [feature verification](specs/001-foundation-identity-permissions/quickstart.md)
+for migrations and device scenarios as those modules become available.

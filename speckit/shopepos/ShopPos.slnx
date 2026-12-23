@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/ShopPos.Domain/ShopPos.Domain.csproj" />
+  <Project Path="src/ShopPos.Application/ShopPos.Application.csproj" />
+  <Project Path="src/ShopPos.Infrastructure/ShopPos.Infrastructure.csproj" />
+  <Project Path="src/ShopPos.Api/ShopPos.Api.csproj" />
+  <Project Path="tests/ShopPos.UnitTests/ShopPos.UnitTests.csproj" />
+  <Project Path="tests/ShopPos.IntegrationTests/ShopPos.IntegrationTests.csproj" />
+</Solution>

@@ -1,160 +1,70 @@
-# Implementation Plan: Foundation - Users, Roles, Pages, Permissions
+# Implementation plan — Foundation, identity and permissions
 
-**Branch**: `001-foundation-identity-permissions` | **Date**: 2026-12-15 |
-**Spec**: [spec.md](spec.md) (clarified 2026-12-15)
+**Feature** `001-foundation-identity-permissions` · **Updated** 2026-12-20 · [Specification](spec.md) · [Constitution v1.2.0](../../.specify/memory/constitution.md)
 
 ## Summary
 
-Secure login + data-driven authorization (users, roles, pages, named
-permissions, audit), bilingual Arabic-default UI, responsive installable PWA
-with Web Push notifications, and TeraBox-backed uploads behind an
-`IFileStorage` abstraction — the foundation every later phase builds on.
+Build the shop identity boundary first. Approved shops receive isolated users, roles, pages, settings and audit records. The API checks current session state and grants on every protected request. The Angular client uses that same decision for navigation. Deliver the bilingual PWA, notification center, storage, logos and support tickets on this foundation. Public marketplace reads belong to Phase 009.
 
-## Technical Context
+## Technical context
 
-- **Backend**: ASP.NET Core Web API, .NET 11.0.1 (latest stable, STS;
-  .NET 10 LTS is the fallback if long-term support is preferred over latest —
-  Ahmed asked for latest, so 11), C# latest.
-- **Architecture**: Clean Architecture — Domain / Application /
-  Infrastructure / API (+ Tests). CQRS with MediatR: every use case is a
-  Command or Query with its own handler; pipeline behaviors for validation
-  (FluentValidation), authorization (named permission), audit, logging,
-  and transaction.
-- **ORM/DB**: EF Core 11.0.1 + Npgsql, PostgreSQL. All table/column/index/
-  constraint names lowercase snake_case via `UseSnakeCaseNamingConvention()`
-  (EFCore.NamingConventions), enforced by an integration test over
-  `information_schema`.
-- **Frontend**: Angular latest stable, standalone components, **Reactive Forms only** (typed FormGroup/
-  FormControl/FormArray, custom validators mirroring server rules,
-  dynamic forms generated from item templates in Phase 2), lazy-loaded
-  feature routes, responsive layout (mobile/tablet/desktop-POS), PWA via
-  `@angular/pwa` service worker (app-shell + asset caching; API GET caching
-  only for safe read-only endpoints), install prompt.
-- **i18n**: Arabic default (RTL) / English (LTR). UI strings in translation
-  files (ngx-translate or Angular i18n with runtime switch — runtime switch
-  preferred so language changes without reload); `dir`/`lang` on `<html>`
-  switch with language; per-user `language` preference; API error/validation
-  messages localized via `Accept-Language`; dates/numbers/currency formatted
-  per locale (EGP).
-- **Auth**: short-lived JWT access token (permissions as claims, re-checked
-  server-side per endpoint) + rotated, hashed refresh token (httpOnly cookie
-  or secure storage per client), lockout 5 attempts / 15 minutes, admin reset.
-- **Notifications**: Web Push (VAPID) for mobile + web; `push_subscription`
-  per user/device; in-app `notification` center; per-user preferences;
-  notification text localized (Arabic default). HTTPS required; iOS requires
-  installed PWA.
-- **Uploads**: `IFileStorage` in Application; Infrastructure providers:
-  `TeraBoxFileStorage` (official TeraBox Open Platform: OAuth authorization,
-  precreate -> sharded upload -> create; client_id/client_secret from
-  environment/Key Vault) and `LocalFileStorage` fallback switchable by
-  configuration. Uploads queued (background worker) with retry/backoff;
-  `uploaded_file` metadata table tracks status (pending/uploading/stored/
-  failed), provider, remote path/id, size, content type, owner, entity link.
-  No TeraBox password or browser cookie is stored anywhere.
-- **API**: versioned REST `/api/v1/...`, DTOs only, pagination, ProblemDetails
-  with trace id, OpenAPI.
+| Area | Design |
+|---|---|
+| Runtime | C# on ASP.NET Core Web API, .NET 11.0.1 and EF Core 11.0.1 baseline. Pin the compatible SDK in global.json and apply supported patches. |
+| Architecture | One modular monolith. Thin controllers dispatch MediatR commands and queries. Pipeline behaviors handle logging, validation, authorization, transactions and audit. Domain invariants stay independent of EF. |
+| Storage | PostgreSQL via Npgsql, EFCore.NamingConventions and source-controlled migrations. Verify lowercase snake_case tables, columns, indexes and constraints through information_schema and pg_catalog. |
+| Web | Latest stable Angular at scaffolding, standalone lazy routes, typed Reactive Forms only, ngx-translate, @angular/pwa and SwPush. Arabic RTL default, English LTR at runtime. Persist language, switch html lang/dir and localize validation and EGP display. |
+| Targets | HTTPS server, responsive mobile, tablet and desktop/POS browsers, including installed iOS PWA. Cache shell and explicitly safe public data only. |
+| Verification | xUnit domain and handler tests, Testcontainers PostgreSQL API tests, Angular component tests, production PWA and real-device checks. |
+| Scale and performance | One database across shops, one branch per shop initially. Test at least two shops, two concurrent Admin writes and two devices per account. Measure protected-request p95 and query counts with realistic grant sets. No approved latency or load target. Bound authorization reads independently of role count and keep provider transfers out of interactive requests. |
 
-## Data Model (Phase 1, all lowercase snake_case)
+## Constitution check
 
-- `branch` (id, name_ar, name_en, is_active) — seeded one branch.
-- `app_user` (id, user_name, email, phone, password_hash, full_name,
-  language default 'ar', is_active, failed_login_count, locked_until,
-  created_at, updated_at)
-- `role` (id, name_ar, name_en, is_system), `user_role` (user_id, role_id)
-- `permission` (id, code e.g. `sales.void`, module, name_ar, name_en,
-  is_sensitive), `role_permission` (role_id, permission_id, limit_value
-  nullable — e.g. max discount %)
-- `page` (id, parent_id, route unique, title_ar, title_en, icon, sort_order,
-  required_permission_id, is_active — later-phase pages seeded inactive)
-- `refresh_token` (id, user_id, token_hash, expires_at, revoked_at,
-  replaced_by_id, device_info)
-- `audit_log` (id, user_id, action, entity, entity_id, old_values jsonb,
-  new_values jsonb, created_at)
-- `notification` (id, user_id, type, title_ar, title_en, body_ar, body_en,
-  link, is_read, created_at)
-- `push_subscription` (id, user_id, endpoint, p256dh, auth, device_info,
-  created_at, last_seen_at)
-- `notification_preference` (user_id, type, in_app, push)
-- `uploaded_file` (id, provider, remote_path, remote_id, original_name,
-  content_type, size_bytes, status, entity_type, entity_id, uploaded_by,
-  created_at, error)
-- `setting` (key primary key, value jsonb) — tax rate, tax-inclusive flag, shop name
-  ar/en, receipt header, default language, etc.
+| Gate | Before research | After design |
+|---|---|---|
+| I. Spec before code | Pass, five answers recorded | Pass for planning. Refresh tasks and analyze before implementation. |
+| II. Money and stock | No posting in Phase 001 | Exact numeric discount limits. Later phases own stock and payment transactions. |
+| III. Server authorization | Pass, catalog and personal operations identified | Live checks, scoped data, redacted transactional audit and negative API tests. |
+| IV. Modular monolith | Pass, one deployable application | Storage, push and current-user services use application interfaces. Platform operations have separate policies. |
+| V. Business rules | Pass, acceptance criteria available | Validation scenarios cover races, token reuse, isolation, UI and integrations. Execution pending implementation. |
+| VI. AI | Outside scope | Later pages inactive. No AI writes. |
+| Tenancy and platform constraints | Pass, shop approval required | Filter tenant reads, constrain writes, isolate platform permissions and opt in to sharing. No billing. |
 
-Seed: Admin/Manager/Cashier/Storekeeper roles, the permission catalog and
-page tree exactly as listed in [permissions.md](permissions.md) (the
-authoritative list — do not invent codes during implementation), one
-branch, admin user (password from environment on first run).
+The [catalog](permissions.md) governs assignable grants. Public entry, credential-bound and self-service permissions are named in the [contract](contracts/api.md). Personal language changes require only the signed-in owner policy.
 
-Constraints: `app_user.user_name` and `app_user.email` unique;
-`permission.code` unique; `push_subscription.endpoint` unique (re-subscribe
-updates the row); `uploaded_file` carries `checksum`, and upload size/type
-limits come from `setting` (defaults: 20 MB, images/PDF/Excel/CSV).
-Refresh-token cookie: httpOnly + SameSite=Lax + Secure, with CSRF
-protection on cookie-authenticated endpoints; CORS restricted to the PWA
-origin. TeraBox OAuth access/refresh tokens are stored encrypted
-(Data Protection) in a `storage_credential` row — never in config, never a
-browser cookie/password.
+## Project structure
 
-## Project Structure
+### Documentation
+
+- [Research](research.md) records technical decisions and alternatives.
+- [Data model](data-model.md) defines ownership, constraints and transitions.
+- [API and client contract](contracts/api.md) defines endpoints, DTOs, authorization and errors.
+- [Quickstart](quickstart.md) maps decisions to validation scenarios.
+- [Existing tasks](tasks.md) predate this revision. Synchronize separately.
+
+### Planned source tree
 
 ```text
 src/
-  ShopPos.Domain/          entities, value objects, domain rules
-  ShopPos.Application/     CQRS commands/queries + handlers (MediatR),
-                           DTOs, validators, interfaces (IFileStorage,
-                           INotificationSender, ICurrentUser)
-  ShopPos.Infrastructure/  EF Core DbContext + configurations (snake_case),
-                           migrations, seed, TeraBox/local file storage,
-                           Web Push sender, JWT/refresh services
-  ShopPos.Api/             controllers (thin, MediatR dispatch),
-                           middleware (ProblemDetails, localization),
-                           Program.cs, appsettings (no secrets)
-  shop-pos-web/            Angular PWA (responsive, ar/en, RTL/LTR)
+  ShopPos.Domain/           entities, scope and limit rules, invariants
+  ShopPos.Application/      CQRS, DTOs, validators, ICurrentUser, IFileStorage, INotificationSender
+  ShopPos.Infrastructure/   EF mappings, seeds, migrations, authentication, workers
+  ShopPos.Api/              REST v1, localization, ProblemDetails, OpenAPI
+  shop-pos-web/             Angular PWA
 tests/
-  ShopPos.UnitTests/       handlers, validators, permission logic
-  ShopPos.IntegrationTests/ API + PostgreSQL (Testcontainers): login,
-                           403 without permission, snake_case naming audit,
-                           menu filtering, push subscription, upload queue
+  ShopPos.UnitTests/        domain and handler tests
+  ShopPos.IntegrationTests/ API, PostgreSQL, provider doubles
 ```
 
-## Constitution Check
+## Delivery sequence
 
-- Spec before code: spec clarified 2026-12-15; this plan + tasks next;
-  analyze before implement. PASS
-- Money/stock: no money/stock in Phase 1; settings hold tax/currency. PASS
-- Server-side permissions: every endpoint declares a permission; pipeline
-  behavior enforces; menu filtering is presentation only. PASS
-- Modular monolith: Identity module first; notifications/uploads are shared
-  foundation services behind interfaces. PASS
-- Tests: unit + integration per acceptance criteria (see tasks). PASS
-- AI: none in Phase 1. N/A
-- Bilingual/PWA/push/TeraBox/snake_case/latest .NET+EF: covered above. PASS
+1. **Establish tenancy before identity CRUD.** Seed the platform principal from protected configuration. Register pending shops and approve them transactionally. Seed the four roles, one branch, settings, applicant Admin and all ten phases of the catalog once per approved shop. Reject platform grants on shop roles. Prove isolation before adding shared services.
+2. **Authenticate and revoke.** Use short-lived JWTs, rotated hashed refresh tokens, account lockout and CSRF-protected cookies. Load active account, tenant, session and effective grants from the primary database per request. Never authorize from stale JWT permission claims. Deactivation revokes sessions. Permission removal takes effect on the next request unless another role grants it.
+3. **Enforce business rules.** Combine grants per permission using the broadest scope and highest applicable limit. Serialize Admin removals on the tenant row and reject zero remaining active Admins. Serialize reset and refresh on the account row. Reset revokes all sessions and issues a temporary password usable only to start mandatory replacement. Audit sensitive transitions without credentials.
+4. **Expose the shop shell.** Render ordered authorized pages, setup tour, localized login and password change, administration forms, help, ticket history and support contacts. Include keyboard shortcuts and responsive controls. Store profile and sharing choices separately. Route platform replies through the notification service.
+5. **Deliver background work.** Persist inbox and push work with preferences. Configure VAPID through environment or Key Vault. Stage uploads privately. Use LocalFileStorage until approved TeraBoxFileStorage credentials are available. Keep provider selection stable per job. Validate logo crop and thumbnails before replacing the active file.
+6. **Verify before release.** Exercise [validation scenarios](quickstart.md) with real PostgreSQL. Capture evidence for every acceptance criterion. Record external checks still pending. Revisit performance budgets with measurements.
 
-## Risks / Notes
+## Planning handoff
 
-- .NET 11 is STS, so its support window is shorter than .NET 10 LTS;
-  "latest" was Ahmed's choice — confirm the exact support end date at
-  implementation time and revisit at Phase 8.
-- TeraBox Open Platform access must be applied for (client_id/secret);
-  until granted, the local provider runs and TeraBox is switched on by
-  configuration. Uploads must never depend on a personal browser session.
-- Web Push on iOS works only for installed PWAs (16.4+); in-app notification
-  center is the guaranteed channel, push is best-effort.
-
-## Multi-Tenancy Amendment (2026-12-15, Ahmed)
-
-- `tenant` and `store_type` tables join Phase 1; every tenant-owned table
-  gains `tenant_id`; EF Core global query filters + a tenant-resolution
-  middleware (JWT `tenant_id` claim) scope all data access. Platform
-  super-admin is a separate role with `tenants.manage`/`store_types.manage`.
-- Tenant onboarding flow: register shop -> choose store type from global
-  list or propose new category (pending approval) -> seed roles/permissions/
-  pages/settings for the tenant -> set public profile + sharing opt-ins.
-- Tenant profile fields: name_ar/name_en, slug, description_ar/en, address,
-  mobile, whatsapp_number, latitude, longitude, share_items_to_landing,
-  publish_profile. Public exposure is Phase 9; Phase 1 stores and edits them.
-- Isolation integration tests: tenant A token cannot read/write tenant B
-  users/roles/pages/settings by id or list; platform token can manage
-  tenants but not tenant business data.
-- Tenant registration is self-service with platform approval (Ahmed, 2026-12-15): pending tenant has no business access and nothing public until approved.
+Use [tasks.md](tasks.md) for execution. T008–T024 establish tenant isolation and seeding. T025–T055 cover sessions, onboarding and grants. T056–T074 cover pages, audit and localized settings. T075–T099 cover delivery, files and support. T100–T105 collect evidence, including the performance baseline. The product owner will review it before Phase 008. Historical task IDs are mapped at the end of the task list.
