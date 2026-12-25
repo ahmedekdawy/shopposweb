@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Screen, Named, text } from '../shared/screen';
 interface User {
   id: string;
-  fullName: string;
+  fullName: string | null;
   userName: string;
   isActive: boolean;
 }
@@ -12,12 +12,19 @@ interface User {
   template: ` <section class="card">
     <h2>{{ t('المستخدمون', 'Users') }}</h2>
     @for (u of users(); track u.id) {
-      <button (click)="edit(u)">{{ u.fullName }} · {{ u.userName }}</button>
+      <button (click)="edit(u)">
+        @if (u.fullName) {
+          {{ u.fullName }} ·
+        }
+        {{ u.userName }}
+      </button>
     }
     @if (session.allows('users.manage')) {
       <button (click)="clear()">{{ t('مستخدم جديد', 'New user') }}</button>
       <form [formGroup]="form" (ngSubmit)="save()">
-        <label>{{ t('الاسم', 'Name') }}<input formControlName="fullName" required /></label>
+        <label
+          >{{ t('الاسم', 'Name') }}<input formControlName="fullName" [required]="!id()"
+        /></label>
         <label
           >{{ t('اسم المستخدم', 'Username') }}<input formControlName="userName" required
         /></label>
@@ -94,7 +101,11 @@ export class UsersComponent extends Screen {
     if (select) {
       this.clear();
       this.id.set(u.id);
-      this.form.patchValue({ ...item.user, roleIds: item.roleIds });
+      this.form.patchValue({
+        ...item.user,
+        fullName: item.user.fullName ?? '',
+        roleIds: item.roleIds,
+      });
     }
   }
   edit(u: User) {

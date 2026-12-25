@@ -8,7 +8,9 @@ import { Session } from '../auth/session.service';
 @Component({
   imports: [UploadsComponent, RouterLink, TranslatePipe, MenuComponent],
   template: `<section class="card">
-    <h2>{{ 'welcome' | translate }}، {{ session.profile()?.fullName }}</h2>
+    <h2>
+      {{ 'welcome' | translate }}، {{ session.profile()?.fullName || session.profile()?.userName }}
+    </h2>
     @if (session.denied()) {
       <div role="alert">{{ 'denied' | translate }}</div>
     }

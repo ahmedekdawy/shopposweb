@@ -21,7 +21,10 @@ export class App {
   readonly initials = computed(() => {
     const shop = this.session.profile()?.shop;
     return (
-      (this.i18n.currentLang() === 'en' ? shop?.nameEn : shop?.nameAr)
+      (this.i18n.currentLang() === 'en'
+        ? shop?.nameEn || shop?.nameAr
+        : shop?.nameAr || shop?.nameEn
+      )
         ?.split(/\s+/)
         .map((w) => w[0])
         .slice(0, 2)

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace ShopPos.Application;
 
-public record ProfileInput(string NameAr, string NameEn, string Mobile, string? WhatsappNumber, string? DescriptionAr,
+public record ProfileInput(string? NameAr, string? NameEn, string Mobile, string? WhatsappNumber, string? DescriptionAr,
     string? DescriptionEn, string? Address, decimal? Latitude, decimal? Longitude, Guid? TenantId);
 public record SharingInput(bool PublishProfile, bool ShareItemsToLanding, string[] PublishedFields, Guid? TenantId);
 public record Preference(string Policy, object Value) : IRequest, IAudited
@@ -50,6 +50,7 @@ public class PreferenceHandlers(IStore db, RequestContext context) : IRequestHan
             case ProfileInput p:
                 if (p.TenantId != null && p.TenantId != t.Id) throw new ApiError(404, "missing");
                 if (string.IsNullOrWhiteSpace(p.Mobile)) throw new ApiError(400, "mobile");
+                if (string.IsNullOrWhiteSpace(p.NameAr) && string.IsNullOrWhiteSpace(p.NameEn)) throw new ApiError(400, "name");
                 t.Locate(p.Latitude, p.Longitude);
                 t.NameAr = p.NameAr; t.NameEn = p.NameEn; t.Mobile = p.Mobile; t.WhatsappNumber = p.WhatsappNumber;
                 t.DescriptionAr = p.DescriptionAr; t.DescriptionEn = p.DescriptionEn; t.Address = p.Address;

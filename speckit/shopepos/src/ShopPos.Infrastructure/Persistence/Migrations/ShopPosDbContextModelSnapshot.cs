@@ -16,7 +16,7 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221191323_Delivery";
+    public override string LastMigrationId => "20261225091157_OptionalRegistrationNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -51,7 +51,6 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("failed_login_count");
 
                 b.Property<string>("FullName")
-                    .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("full_name");
 
@@ -937,12 +936,10 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 b.Property<string>("NameAr")
-                    .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("name_ar");
 
                 b.Property<string>("NameEn")
-                    .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("name_en");
 
@@ -963,6 +960,8 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("store_type", t =>
                     {
+                        t.HasCheckConstraint("ck_store_type_name", "coalesce(name_ar, '') ~ '[^[:space:]]' or coalesce(name_en, '') ~ '[^[:space:]]'");
+
                         t.HasCheckConstraint("ck_store_type_status", "status in ('approved','pending','rejected')");
                     });
             });
@@ -1100,12 +1099,10 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("mobile");
 
                 b.Property<string>("NameAr")
-                    .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("name_ar");
 
                 b.Property<string>("NameEn")
-                    .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("name_en");
 
@@ -1156,6 +1153,8 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("tenant", t =>
                     {
+                        t.HasCheckConstraint("ck_tenant_name", "coalesce(name_ar, '') ~ '[^[:space:]]' or coalesce(name_en, '') ~ '[^[:space:]]'");
+
                         t.HasCheckConstraint("ck_tenant_status", "status in ('active','pending','rejected')");
                     });
             });

@@ -8,12 +8,18 @@ public abstract class Named : Row
     public required string NameAr { get; set; }
     public required string NameEn { get; set; }
 }
-public sealed class StoreType : Named
+public abstract class LocalizedName : Row
+{
+    public string? NameAr { get; set => field = Clean(value); }
+    public string? NameEn { get; set => field = Clean(value); }
+    private static string? Clean(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+}
+public sealed class StoreType : LocalizedName
 {
     public Guid? ProposedByTenantId { get; init; }
     public string Status { get; set; } = "pending";
 }
-public sealed class Tenant : Named
+public sealed class Tenant : LocalizedName
 {
     public required string Slug { get; init; }
     public required Guid StoreTypeId { get; set; }

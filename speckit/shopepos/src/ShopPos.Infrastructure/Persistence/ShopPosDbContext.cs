@@ -47,12 +47,15 @@ public sealed partial class ShopPosDbContext(DbContextOptions<ShopPosDbContext> 
         Owned<UserRole>(m);
         Owned<RolePermission>(m);
         Owned<Page>(m);
+        const string hasName = "coalesce(name_ar, '') ~ '[^[:space:]]' or coalesce(name_en, '') ~ '[^[:space:]]'";
         var t = m.Entity<Tenant>();
+        t.ToTable(b => b.HasCheckConstraint("ck_tenant_name", hasName));
         t.HasQueryFilter(x => x.Id == Shop);
         t.HasIndex(x => x.Slug).IsUnique();
         t.HasOne<StoreType>().WithMany().HasForeignKey(x => x.StoreTypeId).OnDelete(DeleteBehavior.Restrict);
         t.ToTable(b => b.HasCheckConstraint("ck_tenant_status", "status in ('active','pending','rejected')"));
         var type = m.Entity<StoreType>();
+        type.ToTable(b => b.HasCheckConstraint("ck_store_type_name", hasName));
         type.HasQueryFilter(x => x.Status == "approved" || Platform || (Shop != null && x.ProposedByTenantId == Shop));
         type.HasOne<Tenant>().WithMany().HasForeignKey(x => x.ProposedByTenantId).OnDelete(DeleteBehavior.Restrict);
         type.ToTable(b => b.HasCheckConstraint("ck_store_type_status", "status in ('approved','pending','rejected')"));
@@ -122,6 +125,8 @@ public sealed partial class ShopPosDbContext(DbContextOptions<ShopPosDbContext> 
                 _ => false
             };
             if (!allowed) throw new UnauthorizedAccessException();
+            if (e.Entity is LocalizedName { NameAr: null, NameEn: null })
+                throw new ArgumentException("name");
             if (e.Entity is Named n && (string.IsNullOrWhiteSpace(n.NameAr) || string.IsNullOrWhiteSpace(n.NameEn)))
                 throw new ArgumentException("name");
             if (e.Entity is AppUser account)
@@ -145,6 +150,3 @@ public sealed partial class ShopPosDbContext(DbContextOptions<ShopPosDbContext> 
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 }
-
-
-

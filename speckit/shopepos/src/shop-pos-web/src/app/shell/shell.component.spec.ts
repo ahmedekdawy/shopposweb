@@ -14,7 +14,14 @@ it('uses saved locale, clears private state offline and supports keyboard focus'
   const fixture = TestBed.createComponent(App);
   const lang = TestBed.inject(LanguageService);
   const session = TestBed.inject(Session);
-  session.profile.set({ id: 'a', fullName: 'Private', tenantId: 'a', language: 'en', grants: [] });
+  session.profile.set({
+    id: 'a',
+    userName: 'test',
+    fullName: 'Private',
+    tenantId: 'a',
+    language: 'en',
+    grants: [],
+  });
   await fixture.whenStable();
   expect(document.documentElement.dir).toBe('ltr');
   expect(lang.currency(10)).toContain('EGP');

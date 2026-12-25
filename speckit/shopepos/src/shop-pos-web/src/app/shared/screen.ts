@@ -7,8 +7,8 @@ import { Api } from './api';
 
 export interface Named {
   id: string;
-  nameAr: string;
-  nameEn: string;
+  nameAr: string | null;
+  nameEn: string | null;
 }
 export function text(value = '') {
   return new FormControl(value, { nonNullable: true });
@@ -23,7 +23,7 @@ export abstract class Screen {
     return this.lang.currentLang() === 'ar' ? ar : en;
   }
   label(row: Named) {
-    return this.t(row.nameAr, row.nameEn);
+    return this.t(row.nameAr || row.nameEn || '', row.nameEn || row.nameAr || '');
   }
   send<T = void>(method: string, path: string, body?: unknown) {
     return firstValueFrom(this.api.request<T>(method, path, body));

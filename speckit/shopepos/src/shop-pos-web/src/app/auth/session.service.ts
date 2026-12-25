@@ -5,11 +5,12 @@ import { catchError, firstValueFrom, from, switchMap, throwError } from 'rxjs';
 import { Api } from '../shared/api';
 
 export interface Profile {
-  shop?: { nameAr: string; nameEn: string; logoFileId?: string };
+  shop?: { nameAr: string | null; nameEn: string | null; logoFileId?: string };
   vapidPublicKey?: string;
   id: string;
   tenantId: string | null;
-  fullName: string;
+  fullName: string | null;
+  userName: string;
   language: 'ar' | 'en';
   grants: { code: string }[];
 }

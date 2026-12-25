@@ -28,3 +28,4 @@ Thumbs.db
 .idea/
 .vs/
 /src/ShopPos.Api/appsettings.Development.json
+/.dotnet/

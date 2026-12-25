@@ -36,10 +36,10 @@ import { ActivatedRoute } from '@angular/router';
         <shop-uploads purpose="logo" />
         <form [formGroup]="profile" (ngSubmit)="save('tenant/profile', profile.getRawValue())">
           <label
-            >{{ t('اسم المحل بالعربية', 'Arabic name') }}<input formControlName="nameAr" required
+            >{{ t('اسم المحل بالعربية', 'Arabic name') }}<input formControlName="nameAr"
           /></label>
           <label
-            >{{ t('الاسم بالإنجليزية', 'English name') }}<input formControlName="nameEn" required
+            >{{ t('الاسم بالإنجليزية', 'English name') }}<input formControlName="nameEn"
           /></label>
           <label
             >{{ t('الوصف بالعربية', 'Arabic description')
@@ -60,6 +60,11 @@ import { ActivatedRoute } from '@angular/router';
             >{{ t('خط الطول', 'Longitude')
             }}<input type="number" min="-180" max="180" formControlName="longitude"
           /></label>
+          @if (profile.hasError('shopName')) {
+            <small role="alert">{{
+              t('أدخل اسم المحل بإحدى اللغتين', 'Enter at least one shop name')
+            }}</small>
+          }
           <button [disabled]="busy() || profile.invalid">
             {{ t('حفظ الملف', 'Save profile') }}
           </button>
@@ -105,17 +110,23 @@ export class SettingsComponent extends Screen {
     uploadBytes: new FormControl(20971520),
     logoBytes: new FormControl(2097152),
   });
-  profile = new FormGroup({
-    nameAr: text(),
-    nameEn: text(),
-    descriptionAr: text(),
-    descriptionEn: text(),
-    mobile: text(),
-    address: text(),
-    whatsappNumber: text(),
-    latitude: new FormControl<number | null>(null),
-    longitude: new FormControl<number | null>(null),
-  });
+  profile = new FormGroup(
+    {
+      nameAr: text(),
+      nameEn: text(),
+      descriptionAr: text(),
+      descriptionEn: text(),
+      mobile: text(),
+      address: text(),
+      whatsappNumber: text(),
+      latitude: new FormControl<number | null>(null),
+      longitude: new FormControl<number | null>(null),
+    },
+    {
+      validators: (group) =>
+        group.value.nameAr?.trim() || group.value.nameEn?.trim() ? null : { shopName: true },
+    },
+  );
   sharing = new FormGroup({
     publishProfile: new FormControl(false),
     shareItemsToLanding: new FormControl(false),

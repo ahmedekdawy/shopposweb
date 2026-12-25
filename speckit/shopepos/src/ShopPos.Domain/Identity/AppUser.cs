@@ -6,7 +6,7 @@ public sealed class AppUser : Row
     public required string UserName { get; set => field = Normalize(value); }
     public string? Email { get; set => field = string.IsNullOrWhiteSpace(value) ? null : Normalize(value); }
     public string? Phone { get; set; }
-    public required string FullName { get; set; }
+    public string? FullName { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
     public string Language { get; set; } = "ar";
     public required string PasswordHash { get; set; }
     public long CredentialVersion { get; set; }

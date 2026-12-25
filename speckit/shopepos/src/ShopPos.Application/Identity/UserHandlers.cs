@@ -49,7 +49,7 @@ public sealed class UserHandlers(IStore db, RequestContext context, IAdminMutati
             user.Phone = data.Phone ?? user.Phone;
             user.Language = data.Language ?? user.Language;
             user.IsActive = data.IsActive ?? user.IsActive;
-            if (user.Language is not ("ar" or "en") || string.IsNullOrWhiteSpace(user.FullName) || user.UserName.Length == 0)
+            if (user.Language is not ("ar" or "en") || (r.Action == "create" && user.FullName == null) || user.UserName.Length == 0)
                 throw new ApiError(400, "user");
         }
         if (r.Action == "retire") user.IsActive = false;
@@ -118,5 +118,3 @@ public sealed class Lists(IStore db, IApproval approval) : IRequestHandler<ListR
         return new { user, roleIds, roles };
     }
 }
-
-

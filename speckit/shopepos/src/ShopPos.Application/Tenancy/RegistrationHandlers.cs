@@ -5,21 +5,38 @@ using FluentValidation;
 namespace ShopPos.Application;
 
 public record Names(string NameAr, string NameEn);
-public record Applicant(string FullName, string UserName, string Password, string? Email);
-public record Registration(string NameAr, string NameEn, string Slug, string Mobile, Applicant Applicant,
-    Guid? StoreTypeId, Names? ProposedType, string? WhatsappNumber) : ICommand, IRequest<object>
+public record ProposedTypeNames(string? NameAr, string? NameEn);
+public record Applicant(string? FullName, string UserName, string Password, string? Email);
+public record Registration(string? NameAr, string? NameEn, string Slug, string Mobile, Applicant Applicant,
+    Guid? StoreTypeId, ProposedTypeNames? ProposedType, string? WhatsappNumber) : ICommand, IRequest<object>
 {
     public string Policy => "entry.register";
+
+    public Registration WithNameDefaults()
+    {
+        static string? Or(string? value, string? fallback) =>
+            string.IsNullOrWhiteSpace(value) ? fallback : value;
+
+        return this with
+        {
+            NameAr = Or(NameAr, NameEn),
+            NameEn = Or(NameEn, NameAr),
+            Applicant = Applicant with { FullName = Or(Applicant.FullName, Applicant.UserName) },
+            ProposedType = ProposedType is { } type
+                ? new(Or(type.NameAr, type.NameEn), Or(type.NameEn, type.NameAr))
+                : null
+        };
+    }
 }
 public sealed class RegistrationValidator : AbstractValidator<Registration>
 {
     public RegistrationValidator()
     {
-        RuleFor(x => x.NameAr).NotEmpty();
-        RuleFor(x => x.NameEn).NotEmpty();
+        RuleFor(x => x.NameAr).NotEmpty().When(x => string.IsNullOrWhiteSpace(x.NameEn));
+        RuleFor(x => x.ProposedType).Must(names => names == null ||
+            !string.IsNullOrWhiteSpace(names.NameAr) || !string.IsNullOrWhiteSpace(names.NameEn));
         RuleFor(x => x.Mobile).NotEmpty();
-        RuleFor(x => x.Slug).Matches("^[a-z0-9]+(-[a-z0-9]+)*$");
-        RuleFor(x => x.Applicant.FullName).NotEmpty();
+        RuleFor(x => x.Slug).NotEmpty().Matches("^[a-z0-9]+(-[a-z0-9]+)*$");
         RuleFor(x => x.Applicant.Email).EmailAddress();
         RuleFor(x => x.Applicant.UserName).NotEmpty();
         RuleFor(x => x.Applicant.Password).Must(LoginRules.ValidPassword);
@@ -54,6 +71,7 @@ public sealed class RegistrationHandlers(RequestContext current, IStore db, ICre
 {
     public async Task<object> Handle(Registration r, CancellationToken ct)
     {
+        r = r.WithNameDefaults();
         var id = Guid.NewGuid();
         var proposed = r.ProposedType is { } names ? new StoreType { NameAr = names.NameAr, NameEn = names.NameEn, ProposedByTenantId = id } : null;
         if (proposed == null && !db.Query<StoreType>().Any(x => x.Id == r.StoreTypeId && x.Status == "approved"))
